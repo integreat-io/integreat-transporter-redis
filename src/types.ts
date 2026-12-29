@@ -22,6 +22,7 @@ export interface IncomingOptions {
 export interface Options extends Record<string, unknown> {
   prefix?: string
   redis?: RedisOptions
+  parseJson?: boolean
   concurrency?: number
   connectionTimeout?: number
   useTypeAsPrefix?: boolean

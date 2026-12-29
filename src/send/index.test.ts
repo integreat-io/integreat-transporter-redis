@@ -1404,3 +1404,26 @@ test('should return badrequest when unknown action', async () => {
 
   assert.deepEqual(ret, expected)
 })
+
+test('should preserve strings on member and collection GETs when parseJson is false', async () => {
+  const values = { count: '3', draft: 'false', obj: '{"x":1}', nil: '##null##' }
+  const connection = wrapInConnection({
+    hGetAll: sinon.stub().resolves(values),
+    keys: sinon.stub().resolves(['meta:ent1']),
+  })
+  const expected = { id: 'ent1', ...values, nil: null }
+  for (const id of ['ent1', ['ent1'], undefined]) {
+    const result = await send(
+      {
+        type: 'GET',
+        payload: { type: 'meta', id },
+        meta: { options: { parseJson: false } },
+      },
+      connection,
+    )
+    assert.deepEqual(
+      result.data,
+      typeof id === 'string' ? expected : [expected],
+    )
+  }
+})

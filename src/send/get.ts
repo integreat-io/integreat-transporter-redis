@@ -35,6 +35,7 @@ async function getMember(
   client: ReturnType<typeof createClient>,
   generateId: GenerateId,
   id: string,
+  parseJson: boolean,
 ) {
   const hash = generateId(id)
 
@@ -43,7 +44,10 @@ async function getMember(
     const responseData = await client.hGetAll(hash)
     debug("Redis get with hash '%s' returned %o", hash, responseData)
     return responseData && Object.keys(responseData).length > 0
-      ? { status: 'ok', data: mapAny(normalizeData(id), responseData) }
+      ? {
+          status: 'ok',
+          data: mapAny(normalizeData(id, parseJson), responseData),
+        }
       : { status: 'notfound', error: `Could not find hash '${hash}'` }
   } catch (error) {
     debug("Redis get with hash '%s' failed: %s", hash, error)
@@ -59,6 +63,7 @@ async function getCollection(
   generateId: GenerateId,
   concurrency: number,
   onlyIds: boolean,
+  parseJson: boolean,
   pattern?: string,
 ) {
   let ids: string[]
@@ -77,7 +82,7 @@ async function getCollection(
   if (onlyIds) {
     return { status: 'ok', data: ids.map((id) => ({ id })) }
   } else {
-    return sendGet(client, generateId, ids, undefined, false, concurrency)
+    return getMembers(client, generateId, concurrency, ids, parseJson)
   }
 }
 
@@ -86,12 +91,13 @@ async function getMembers(
   generateId: GenerateId,
   concurrency: number,
   ids: string[],
+  parseJson: boolean,
 ) {
   // Sets max concurrency on promises called with `limit()`
   const limit = pLimit(concurrency)
 
   const responses: Response[] = await Promise.all(
-    ids.map((id) => limit(() => getMember(client, generateId, id))),
+    ids.map((id) => limit(() => getMember(client, generateId, id, parseJson))),
   )
 
   if (responses.every((response) => response.status === 'notfound')) {
@@ -119,15 +125,23 @@ export default async function sendGet(
   pattern?: string,
   onlyIds = false,
   concurrency = 1,
+  parseJson = true,
 ): Promise<Response> {
   if (!id) {
     // Collection
-    return getCollection(client, generateId, concurrency, onlyIds, pattern)
+    return getCollection(
+      client,
+      generateId,
+      concurrency,
+      onlyIds,
+      parseJson,
+      pattern,
+    )
   } else if (Array.isArray(id)) {
     // Members
-    return getMembers(client, generateId, concurrency, id)
+    return getMembers(client, generateId, concurrency, id, parseJson)
   } else {
     // Member
-    return getMember(client, generateId, id)
+    return getMember(client, generateId, id, parseJson)
   }
 }
