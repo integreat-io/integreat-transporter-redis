@@ -24,6 +24,7 @@ const parseAction = ({ payload, meta: { options } = {} }: Action) => ({
   id: filterIfArray(mapAny(numberToString, payload.id)),
   type: payload.type,
   pattern: typeof payload.pattern === 'string' ? payload.pattern : undefined,
+  parseJson: options?.parseJson !== false,
   onlyIds: payload.onlyIds === true,
   prefix: typeof options?.prefix === 'string' ? options?.prefix : undefined,
   concurrency:
@@ -59,6 +60,7 @@ export default async function send(
     type,
     pattern,
     onlyIds,
+    parseJson,
     prefix,
     concurrency,
     useTypeAsPrefix,
@@ -74,6 +76,7 @@ export default async function send(
         pattern,
         onlyIds,
         concurrency,
+        parseJson,
       )
     case 'SET':
       return await sendSet(client, generateIdFn, id, data, concurrency)

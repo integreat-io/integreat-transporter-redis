@@ -61,6 +61,9 @@ Available options:
 - `prefix`: A prefix used with all Redis keys. The prefix and the key will be
   separated by colon `:`. This prefix is added even when `useTypeAsPrefix` is
   `true` and comes in from of the type prefix. Default is no prefix.
+- `parseJson`: Set to `false` to keep Redis hash values such as `"3"` and
+  `"false"` as strings on GET. By default, values are parsed as JSON when
+  possible. The transporter's `##null##` marker still decodes to `null`.
 - `concurrency`: When fetching more keys in one action, you may specify how many
    to fetch in parallel with the `concurrency` option. The default is `1`,
    meaning they will be fetching in sequence.

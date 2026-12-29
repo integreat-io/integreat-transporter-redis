@@ -1,18 +1,26 @@
 import { isObject, isDate } from './is.js'
 
-function normalizeValue(value: string) {
+function normalizeValue(value: string, parseJson: boolean) {
+  if (value === '##null##') return null
+  if (!parseJson) return value
   try {
-    return value === '##null##' ? null : JSON.parse(value)
+    return JSON.parse(value)
   } catch {
     return value
   }
 }
 
-export const normalizeData = (id: string) => (data: Record<string, string>) =>
-  Object.entries(data).reduce(
-    (data, [key, value]) => ({ id, ...data, [key]: normalizeValue(value) }),
-    {},
-  )
+export const normalizeData =
+  (id: string, parseJson = true) =>
+  (data: Record<string, string>) =>
+    Object.entries(data).reduce(
+      (data, [key, value]) => ({
+        id,
+        ...data,
+        [key]: normalizeValue(value, parseJson),
+      }),
+      {},
+    )
 
 const serializeObject = (value: Record<string, unknown>) =>
   value instanceof Date ? value.toISOString() : JSON.stringify(value)
